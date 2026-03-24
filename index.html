@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Habits" />
+<meta name="theme-color" content="#1d9e75" />
+<meta name="description" content="Track your daily habits, streaks and progress" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<title>Habit Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:        #f5f4f0;
+    --surface:   #ffffff;
+    --surface2:  #f0efe9;
+    --border:    #dddbd3;
+    --border2:   #c8c6bc;
+    --text:      #1a1a18;
+    --text2:     #6b6a63;
+    --text3:     #9e9d96;
+    --green:     #1d9e75;
+    --green-bg:  #e1f5ee;
+    --green-txt: #085041;
+    --blue-bg:   #e6f1fb;
+    --blue-txt:  #0c447c;
+    --radius:    12px;
+    --radius-sm: 8px;
+    --safe-top:    env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left:   env(safe-area-inset-left, 0px);
+    --safe-right:  env(safe-area-inset-right, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Layout */
+  .app {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: calc(var(--safe-top) + 1.5rem) calc(var(--safe-right) + 1.25rem) calc(var(--safe-bottom) + 5rem) calc(var(--safe-left) + 1.25rem);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.5rem; }
+  .top h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
+  .top-date { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .top-actions { display: flex; gap: 8px; align-items: center; margin-top: 2px; flex-shrink: 0; }
+  .icon-action-btn {
+    font-size: 13px; font-family: 'DM Sans', sans-serif; padding: 8px 12px; cursor: pointer;
+    border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface);
+    color: var(--text2); white-space: nowrap; transition: all 0.15s;
+  }
+  .icon-action-btn:active { background: var(--surface2); }
+  .import-label {
+    font-size: 13px; font-family: 'DM Sans', sans-serif; padding: 8px 12px; cursor: pointer;
+    border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface);
+    color: var(--text2); white-space: nowrap; transition: all 0.15s; display: inline-block;
+  }
+  .import-label:active { background: var(--surface2); }
+
+  /* Progress */
+  .progress-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .progress-bar { height: 5px; background: var(--surface2); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 3px; transition: width 0.4s ease; }
+
+  /* Tabs — scrollable on small screens */
+  .tabs-wrap { margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tabs-wrap::-webkit-scrollbar { display: none; }
+  .tabs { display: flex; gap: 0; white-space: nowrap; }
+  .tab {
+    font-size: 13px; font-family: 'DM Sans', sans-serif; padding: 8px 14px; cursor: pointer;
+    color: var(--text2); border-bottom: 2px solid transparent; background: none;
+    border-top: none; border-left: none; border-right: none; margin-bottom: -1px;
+    transition: color 0.15s; flex-shrink: 0;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+
+  /* Habit cards */
+  .habit-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; margin-bottom: 10px; }
+  .habit-row { display: flex; align-items: center; gap: 12px; }
+  .check-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border2);
+    background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .check-btn.done { border-color: var(--green); background: var(--green); }
+  .check-icon { display: none; width: 14px; height: 14px; }
+  .check-btn.done .check-icon { display: block; }
+  .habit-info { flex: 1; min-width: 0; }
+  .habit-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .habit-name.done-text { color: var(--text3); text-decoration: line-through; }
+  .habit-meta { font-size: 12px; color: var(--text2); margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cat-badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+  .cat-work { background: var(--blue-bg); color: var(--blue-txt); }
+  .cat-health { background: var(--green-bg); color: var(--green-txt); }
+  .week-dots { display: flex; gap: 4px; align-items: center; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+  .dot.filled { background: var(--green); }
+  .dot.today-dot { background: var(--border); border: 1.5px solid var(--green); }
+  .dot.today-filled { background: var(--green); border: 1.5px solid var(--green); }
+  .habit-note { font-size: 12px; color: var(--text2); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); line-height: 1.6; }
+  .streak-block { text-align: right; flex-shrink: 0; }
+  .streak-num { font-size: 18px; font-weight: 500; font-family: 'DM Mono', monospace; }
+  .streak-lbl { font-size: 10px; color: var(--text3); margin-top: 1px; }
+  .icon-btn { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 18px; padding: 6px 7px; border-radius: var(--radius-sm); line-height: 1; transition: all 0.15s; }
+  .icon-btn:active { color: var(--text); background: var(--surface2); }
+  .empty-state { font-size: 13px; color: var(--text2); text-align: center; padding: 3rem 0; line-height: 1.6; }
+
+  /* History */
+  .history-summary { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+  .stat-label { font-size: 10px; color: var(--text2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-val { font-size: 24px; font-weight: 500; font-family: 'DM Mono', monospace; letter-spacing: -0.02em; }
+  .stat-sub { font-size: 10px; color: var(--text3); margin-top: 3px; }
+  .section-title { font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .history-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 1rem; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  .hist-date { min-width: 72px; flex-shrink: 0; }
+  .hist-date-main { font-size: 13px; font-weight: 500; }
+  .hist-date-day { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .hist-bar-wrap { flex: 1; min-width: 0; }
+  .hist-bar-track { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+  .hist-bar-fill { height: 100%; border-radius: 3px; }
+  .hist-habits { display: flex; flex-wrap: wrap; gap: 3px; }
+  .hist-habit-tag { padding: 2px 7px; border-radius: 20px; font-size: 10px; }
+  .hist-habit-done { background: var(--green-bg); color: var(--green-txt); }
+  .hist-habit-miss { background: var(--surface2); color: var(--text3); text-decoration: line-through; }
+  .hist-score { text-align: right; flex-shrink: 0; min-width: 44px; }
+  .hist-score-num { font-size: 16px; font-weight: 500; font-family: 'DM Mono', monospace; }
+  .hist-score-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+  /* Bottom FAB (add button on mobile) */
+  .fab {
+    position: fixed; bottom: calc(var(--safe-bottom) + 20px); right: 20px;
+    width: 54px; height: 54px; border-radius: 50%; background: var(--green);
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(29,158,117,0.35); transition: transform 0.15s, box-shadow 0.15s;
+    z-index: 50; color: white; font-size: 26px; line-height: 1;
+  }
+  .fab:active { transform: scale(0.94); box-shadow: 0 2px 8px rgba(29,158,117,0.3); }
+
+  /* Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: flex-end; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: var(--radius) var(--radius) 0 0;
+    border: 1px solid var(--border); padding: 1.5rem 1.5rem calc(var(--safe-bottom) + 1.5rem);
+    width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 1.25rem; }
+  .modal h2 { font-size: 17px; font-weight: 500; margin-bottom: 1.25rem; }
+  .field { margin-bottom: 14px; }
+  .field label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 5px; }
+  .field input, .field select, .field textarea {
+    width: 100%; font-size: 16px; font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    padding: 10px 12px; background: var(--surface); color: var(--text);
+    outline: none; transition: border-color 0.15s; appearance: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--text); }
+  .field textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem; }
+  .btn-cancel { background: transparent; border: 1px solid var(--border2); padding: 10px 18px; border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; font-family: 'DM Sans', sans-serif; color: var(--text2); }
+  .btn-primary { background: var(--text); color: var(--surface); border: none; padding: 10px 18px; border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; font-weight: 500; font-family: 'DM Sans', sans-serif; }
+  .btn-primary:active { opacity: 0.85; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: calc(var(--safe-bottom) + 84px); left: 50%;
+    transform: translateX(-50%) translateY(6px);
+    background: #1a1a18; color: #fff; font-size: 13px; padding: 10px 18px;
+    border-radius: 20px; opacity: 0; transition: all 0.25s; pointer-events: none; z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Install banner */
+  .install-banner {
+    background: var(--green-bg); border: 1px solid #9FE1CB; border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 10px;
+  }
+  .install-banner p { font-size: 13px; color: var(--green-txt); flex: 1; line-height: 1.4; }
+  .install-banner button { font-size: 12px; font-family: 'DM Sans', sans-serif; padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid #1d9e75; background: #1d9e75; color: white; cursor: pointer; white-space: nowrap; }
+  .install-banner .dismiss { background: transparent; border-color: #9FE1CB; color: var(--green-txt); margin-left: 4px; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="app">
+  <div class="top">
+    <div>
+      <h1>Daily habits</h1>
+      <p class="top-date" id="date-label"></p>
+    </div>
+    <div class="top-actions">
+      <button class="icon-action-btn" onclick="exportData()">↓ Export</button>
+      <label class="import-label">↑ Import<input type="file" accept=".json" style="display:none" onchange="importData(event)" /></label>
+    </div>
+  </div>
+
+  <div id="install-banner" style="display:none">
+    <div class="install-banner">
+      <p>Install this app on your home screen for quick access.</p>
+      <button onclick="installApp()">Install</button>
+      <button class="dismiss" onclick="dismissInstall()">✕</button>
+    </div>
+  </div>
+
+  <div id="progress-section">
+    <div class="progress-label">
+      <span id="progress-text">0 of 0 done</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('all',this)">All</button>
+      <button class="tab" onclick="switchTab('work',this)">Work & productivity</button>
+      <button class="tab" onclick="switchTab('health',this)">Health & fitness</button>
+      <button class="tab" onclick="switchTab('history',this)">History</button>
+    </div>
+  </div>
+
+  <div id="habit-list"></div>
+  <div id="history-view" style="display:none"></div>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab-btn" onclick="openAddModal()">+</button>
+
+<!-- Add modal -->
+<div class="modal-bg" id="add-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>New habit</h2>
+    <div class="field"><label>Habit name</label><input type="text" id="new-name" placeholder="e.g. Morning run" autocomplete="off" /></div>
+    <div class="field"><label>Category</label>
+      <select id="new-cat"><option value="health">Health &amp; fitness</option><option value="work">Work &amp; productivity</option></select>
+    </div>
+    <div class="field"><label>Notes <span style="color:#9e9d96;font-weight:400">(optional)</span></label>
+      <textarea id="new-note" placeholder="Any details, goals, or reminders…"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-primary" onclick="addHabit()">Add habit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit modal -->
+<div class="modal-bg" id="edit-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>Edit habit</h2>
+    <div class="field"><label>Habit name</label><input type="text" id="edit-name" autocomplete="off" /></div>
+    <div class="field"><label>Category</label>
+      <select id="edit-cat"><option value="health">Health &amp; fitness</option><option value="work">Work &amp; productivity</option></select>
+    </div>
+    <div class="field"><label>Notes <span style="color:#9e9d96;font-weight:400">(optional)</span></label>
+      <textarea id="edit-note" placeholder="Any details, goals, or reminders…"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveEdit()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'habit_tracker_v2';
+const TODAY = new Date().toISOString().slice(0,10);
+let editingId = null;
+let activeTab = 'all';
+let deferredInstallPrompt = null;
+
+// PWA install prompt
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (!localStorage.getItem('install_dismissed')) {
+    document.getElementById('install-banner').style.display = 'block';
+  }
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+  showToast('App installed!');
+});
+
+function installApp() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(() => {
+    deferredInstallPrompt = null;
+    document.getElementById('install-banner').style.display = 'none';
+  });
+}
+function dismissInstall() {
+  localStorage.setItem('install_dismissed', '1');
+  document.getElementById('install-banner').style.display = 'none';
+}
+
+// Service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+function getDateStr(offset) {
+  const d = new Date(); d.setDate(d.getDate() + offset);
+  return d.toISOString().slice(0,10);
+}
+function getLast7() { const a=[]; for(let i=6;i>=0;i--) a.push(getDateStr(-i)); return a; }
+function getPast30() { const a=[]; for(let i=29;i>=0;i--) a.push(getDateStr(-i)); return a; }
+
+function loadData() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData(); } catch(e) { return defaultData(); } }
+function saveData(d) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch(e) {} }
+
+function defaultData() {
+  return { habits: [
+    { id:1, name:'Morning workout', cat:'health', note:'', completions:[] },
+    { id:2, name:'Read for 20 mins', cat:'health', note:'', completions:[] },
+    { id:3, name:'Review daily goals', cat:'work', note:'', completions:[] },
+    { id:4, name:'Deep work block', cat:'work', note:'', completions:[] },
+  ]};
+}
+
+let data = loadData();
+
+function getStreak(h) {
+  if(!h.completions.length) return 0;
+  const sorted=[...h.completions].sort().reverse();
+  let streak=0; const checkDate=new Date(TODAY);
+  for(let i=0;i<365;i++) {
+    const ds=checkDate.toISOString().slice(0,10);
+    if(sorted.includes(ds)){streak++;checkDate.setDate(checkDate.getDate()-1);}
+    else if(i===0){checkDate.setDate(checkDate.getDate()-1);}
+    else break;
+  }
+  return streak;
+}
+
+function isDone(h){ return h.completions.includes(TODAY); }
+
+function toggle(id){
+  const h=data.habits.find(x=>x.id===id);
+  if(isDone(h)){h.completions=h.completions.filter(d=>d!==TODAY);}else{h.completions.push(TODAY);}
+  saveData(data); render();
+}
+function deleteHabit(id){
+  if(!confirm('Remove this habit?')) return;
+  data.habits=data.habits.filter(h=>h.id!==id);
+  saveData(data); render();
+}
+
+function switchTab(tab,el){
+  activeTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const isHistory=tab==='history';
+  document.getElementById('habit-list').style.display=isHistory?'none':'';
+  document.getElementById('history-view').style.display=isHistory?'':'none';
+  document.getElementById('progress-section').style.display=isHistory?'none':'';
+  document.getElementById('fab-btn').style.display=isHistory?'none':'';
+  if(isHistory) renderHistory(); else render();
+}
+
+function openAddModal(){ document.getElementById('add-modal').classList.add('open'); setTimeout(()=>document.getElementById('new-name').focus(),100); }
+function closeAddModal(){ document.getElementById('add-modal').classList.remove('open'); document.getElementById('new-name').value=''; document.getElementById('new-note').value=''; }
+
+function addHabit(){
+  const name=document.getElementById('new-name').value.trim(); if(!name) return;
+  data.habits.push({ id:Date.now(), name, cat:document.getElementById('new-cat').value, note:document.getElementById('new-note').value.trim(), completions:[] });
+  saveData(data); closeAddModal(); render();
+  showToast('Habit added');
+}
+function openEditModal(id){
+  const h=data.habits.find(x=>x.id===id); editingId=id;
+  document.getElementById('edit-name').value=h.name;
+  document.getElementById('edit-cat').value=h.cat;
+  document.getElementById('edit-note').value=h.note||'';
+  document.getElementById('edit-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('edit-name').focus(),100);
+}
+function closeEditModal(){ document.getElementById('edit-modal').classList.remove('open'); editingId=null; }
+function saveEdit(){
+  const name=document.getElementById('edit-name').value.trim(); if(!name) return;
+  const h=data.habits.find(x=>x.id===editingId);
+  h.name=name; h.cat=document.getElementById('edit-cat').value; h.note=document.getElementById('edit-note').value.trim();
+  saveData(data); closeEditModal(); render();
+  showToast('Habit updated');
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function exportData() {
+  const json=JSON.stringify(data,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='habits-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Data exported');
+}
+
+function importData(e) {
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try {
+      const parsed=JSON.parse(ev.target.result);
+      if(!parsed.habits||!Array.isArray(parsed.habits)) throw new Error();
+      parsed.habits.forEach(incoming=>{
+        const existing=data.habits.find(h=>h.id===incoming.id);
+        if(existing){
+          existing.completions=[...new Set([...existing.completions,...(incoming.completions||[])])];
+          existing.note=incoming.note||existing.note;
+          existing.name=incoming.name||existing.name;
+          existing.cat=incoming.cat||existing.cat;
+        } else { data.habits.push(incoming); }
+      });
+      saveData(data);
+      if(activeTab==='history') renderHistory(); else render();
+      showToast('Data imported & merged');
+    } catch(err){ showToast('Import failed — invalid file'); }
+    e.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+function scoreColor(pct){
+  if(pct===100) return '#1d9e75';
+  if(pct>=75)   return '#639922';
+  if(pct>=50)   return '#ba7517';
+  return '#e24b4a';
+}
+
+function renderHistory(){
+  const hv=document.getElementById('history-view');
+  const past30=getPast30().slice(0,-1).reverse();
+  const total=data.habits.length;
+  if(total===0){ hv.innerHTML='<div class="empty-state">No habits yet —<br>add some to start tracking.</div>'; return; }
+
+  const days=past30.map(date=>{
+    const done=data.habits.filter(h=>h.completions.includes(date));
+    const pct=total?Math.round(done.length/total*100):0;
+    return { date, done, missed:data.habits.filter(h=>!h.completions.includes(date)), pct };
+  });
+
+  const tracked=days.filter(d=>d.done.length>0);
+  const avg=tracked.length?Math.round(tracked.reduce((s,d)=>s+d.pct,0)/tracked.length):0;
+  const perfect=days.filter(d=>d.pct===100).length;
+  let bestStreak=0,cur=0;
+  [...getPast30()].reverse().forEach(date=>{
+    const pct=total?data.habits.filter(h=>h.completions.includes(date)).length/total*100:0;
+    if(pct===100){cur++;bestStreak=Math.max(bestStreak,cur);}else{cur=0;}
+  });
+
+  const daysWithData=days.filter(d=>d.done.length>0);
+  hv.innerHTML=`
+    <div class="history-summary">
+      <div class="stat-card"><div class="stat-label">30-day avg</div><div class="stat-val">${avg}%</div><div class="stat-sub">completion rate</div></div>
+      <div class="stat-card"><div class="stat-label">Perfect days</div><div class="stat-val">${perfect}</div><div class="stat-sub">100% complete</div></div>
+      <div class="stat-card"><div class="stat-label">Best streak</div><div class="stat-val">${bestStreak}</div><div class="stat-sub">perfect days</div></div>
+    </div>
+    <div class="section-title">Past 30 days</div>
+    ${daysWithData.length===0
+      ? '<div class="empty-state">No history yet —<br>start checking off habits today!</div>'
+      : daysWithData.map(d=>{
+          const dt=new Date(d.date+'T12:00:00');
+          const isYesterday=d.date===getDateStr(-1);
+          const dateMain=isYesterday?'Yesterday':dt.toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+          const dateDay=dt.toLocaleDateString('en-AU',{weekday:'long'});
+          const col=scoreColor(d.pct);
+          const doneTags=d.done.map(h=>`<span class="hist-habit-tag hist-habit-done">${h.name.replace(/</g,'&lt;')}</span>`).join('');
+          const missTags=d.missed.map(h=>`<span class="hist-habit-tag hist-habit-miss">${h.name.replace(/</g,'&lt;')}</span>`).join('');
+          return `<div class="history-row">
+            <div class="hist-date"><div class="hist-date-main">${dateMain}</div><div class="hist-date-day">${dateDay}</div></div>
+            <div class="hist-bar-wrap">
+              <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${d.pct}%;background:${col}"></div></div>
+              <div class="hist-habits">${doneTags}${missTags}</div>
+            </div>
+            <div class="hist-score"><div class="hist-score-num" style="color:${col}">${d.pct}%</div><div class="hist-score-lbl">${d.done.length}/${total}</div></div>
+          </div>`;
+        }).join('')
+    }`;
+}
+
+function render(){
+  if(activeTab==='history') return;
+  const last7=getLast7();
+  const filtered=activeTab==='all'?data.habits:data.habits.filter(h=>h.cat===activeTab);
+  const total=data.habits.length,done=data.habits.filter(isDone).length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('progress-text').textContent=done+' of '+total+' done';
+  document.getElementById('progress-pct').textContent=pct+'%';
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('date-label').textContent=new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
+  const list=document.getElementById('habit-list');
+  if(!filtered.length){ list.innerHTML='<div class="empty-state">No habits in this category yet.</div>'; return; }
+  list.innerHTML=filtered.map(h=>{
+    const done=isDone(h),streak=getStreak(h);
+    const dots=last7.map(d=>{
+      const isToday=d===TODAY,filled=h.completions.includes(d);
+      if(isToday) return '<div class="dot '+(filled?'today-filled':'today-dot')+'"></div>';
+      return '<div class="dot '+(filled?'filled':'')+'"></div>';
+    }).join('');
+    const noteHtml=h.note?`<div class="habit-note">${h.note.replace(/</g,'&lt;')}</div>`:'';
+    return `<div class="habit-card">
+      <div class="habit-row">
+        <button class="check-btn ${done?'done':''}" onclick="toggle(${h.id})">
+          <svg class="check-icon" viewBox="0 0 14 14" fill="none"><path d="M2.5 7l3.5 3.5 5.5-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="habit-info">
+          <div class="habit-name ${done?'done-text':''}">${h.name.replace(/</g,'&lt;')}</div>
+          <div class="habit-meta">
+            <span class="cat-badge ${h.cat==='work'?'cat-work':'cat-health'}">${h.cat==='work'?'Work':'Health'}</span>
+            <span class="week-dots">${dots}</span>
+          </div>
+        </div>
+        <div class="streak-block"><div class="streak-num">${streak}</div><div class="streak-lbl">day streak</div></div>
+        <button class="icon-btn" onclick="openEditModal(${h.id})" title="Edit">✎</button>
+        <button class="icon-btn" onclick="deleteHabit(${h.id})" title="Remove">×</button>
+      </div>${noteHtml}
+    </div>`;
+  }).join('');
+}
+
+// Close modals on backdrop tap
+document.getElementById('add-modal').addEventListener('click',function(e){if(e.target===this)closeAddModal();});
+document.getElementById('edit-modal').addEventListener('click',function(e){if(e.target===this)closeEditModal();});
+document.getElementById('new-name').addEventListener('keydown',function(e){if(e.key==='Enter')addHabit();});
+document.getElementById('edit-name').addEventListener('keydown',function(e){if(e.key==='Enter')saveEdit();});
+
+render();
+</script>
+</body>
+</html>
